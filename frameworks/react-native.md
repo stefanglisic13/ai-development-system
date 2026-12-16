@@ -44,17 +44,16 @@ Use Expo Router for application navigation.
 Route files define routing and compose screens. Keep feature business logic and complex screen UI in the feature folder rather than placing it in route files.
 
 ```text
-app/
-└── users/
-    └── index.tsx
-
 src/
+├── app/
+│   └── users/
+│       └── index.tsx
 └── features/
     └── users/
         └── users-screen.tsx
 ```
 
-`app/` sits outside `src/`, so a route file imports its screen through the `@features` alias (`@features/users/users-screen`), not through a relative path that climbs out of the route tree. Map `@features/*` in TypeScript `paths` next to `@shared/*`. Expo's Metro configuration reads `paths`, so no separate bundler alias is needed.
+Keep the routes in `src/app/`, so that routes, features, and shared code sit under one root. Expo Router uses `src/app/` as its root when that directory exists. A route file imports its screen through the `@features` alias (`@features/users/users-screen`), not through a relative path. Map `@features/*` in TypeScript `paths` next to `@shared/*`. Expo's Metro configuration reads `paths`, so no separate bundler alias is needed.
 
 Do not introduce a parallel navigation tree alongside Expo Router. React Navigation primitives used by Expo Router, such as its supported theme provider, are compatible with this rule. Import them from `expo-router` when it exports them. Newer Expo Router versions bundle React Navigation and install no `@react-navigation/*` package (verified on SDK 58), so do not add one for a primitive Expo Router already provides.
 
@@ -76,7 +75,7 @@ Error boundary
 → dialog and confirmation-dialog providers
 ```
 
-The error boundary is Expo Router's own. Export `ErrorBoundary` from the root layout file and Expo Router wraps the layout in it, outside every provider. Use `export { ErrorBoundary } from 'expo-router'` until the project has its own fallback screen. Do not add a second, hand-written boundary around the tree.
+The error boundary uses Expo Router's mechanism. Export a component named `ErrorBoundary` from the root layout file and Expo Router wraps the layout in it, outside every provider. Re-export the project's fallback component from `src/shared/components/error-boundary.tsx`, or Expo Router's own `ErrorBoundary` until the project has one. Because the boundary renders outside the providers, it may use only components that need no provider context. Do not add a second, hand-written boundary around the tree.
 
 Do not mount a second query provider, theme provider, toast provider, dialog provider, or global loader inside a feature.
 
@@ -130,7 +129,7 @@ Do not move static style objects into JSX. Keep dynamic style values narrow; if 
 
 Do not introduce styled-components, NativeWind, or another styling system alongside `StyleSheet` without explicit approval.
 
-Keep shared visual tokens, such as colors, spacing, typography, and border radii, in `src/shared/theme/theme.ts`, the one approved theme source. Use those tokens from `StyleSheet` definitions and dynamic theme values rather than repeat raw visual values throughout feature components.
+Keep shared visual tokens, such as colors, spacing, typography, and border radii, in `src/shared/theme/`, the one approved theme source. Use those tokens from `StyleSheet` definitions and dynamic theme values rather than repeat raw visual values throughout feature components.
 
 ## Components and Hooks
 
@@ -219,7 +218,7 @@ Expo applications using EAS Update must implement OTA checking in one root-level
 
 For new Expo projects, include this OTA flow in the foundation plan. Keep the developer's chosen policy: startup plus every app-status change, including `inactive` and `background`, not only `active`.
 
-When the update URL and runtime version are not decided yet, still add the hook and leave both unset. `Updates.isEnabled` is then `false` and the hook does nothing.
+When the update URL is not decided yet, still add the hook. Read the URL from a build-time variable in `app.config.ts` and set `updates.enabled` to `false` when it is missing. `Updates.isEnabled` is then `false` and the hook does nothing.
 
 The hook must:
 
@@ -262,7 +261,7 @@ Do not add permissions, fallback flows, or device-specific behavior for hypothet
 
 ## Project Setup and Verification
 
-- Create the project with `create-expo-app --no-agents-md`. By default it writes its own `AGENTS.md` and `.claude/settings.json`, and this system's installer then preserves that `settings.json` instead of installing its own.
+- Start a new project from the team's Expo project template when one exists. Otherwise create it with `create-expo-app --no-agents-md`. By default it writes its own `AGENTS.md` and `.claude/settings.json`, and this system's installer then preserves that `settings.json` instead of installing its own.
 - Install Expo SDK and native packages with `expo install` through the project's package manager, for example `pnpm expo install expo-updates`. It selects the version that matches the installed SDK; a plain `add` installs the latest release, which can target a newer SDK.
 - The build check for an Expo app is `expo export` for its target platforms. It proves that the bundle resolves and compiles; it is not a native build. Record it as the build command in `STACK.md`.
 - With typed routes enabled, generate the route types with `expo customize tsconfig.json` or `expo start` before the typecheck on a clean checkout. Without them the typecheck still passes, but route strings are not checked.

@@ -64,7 +64,10 @@ src/shared/
 │   ├── toast.tsx
 │   └── index.ts
 ├── store/
-│   └── temporary.store.ts
+│   ├── client/
+│   │   └── temporary.ts
+│   └── server/
+│       └── index.ts
 ├── theme/
 │   └── theme.css
 └── utils/
@@ -75,7 +78,7 @@ src/shared/
 - `components/` holds reusable UI. Export those components from `components/index.ts`. Screens import the barrel.
 - Import `src/shared` through the `@shared` alias, for example `@shared/api/client.ts`. Map `@shared/*` in TypeScript `paths` and in the bundler alias. Do not use a relative path into `shared`.
 - `providers/` holds root-mounted global UI, such as the toast. Export each provider from `providers/index.ts` and mount it once in the application root. Do not mount a second copy inside a feature.
-- `store/` holds the global Zustand stores, one file per lifecycle: `temporary.store.ts`, and `persistent.store.ts` once the project has durable client state. Both stores are required below, so they need one named home; otherwise every project invents its own.
+- `store/` holds the global state. `client/` holds the Zustand stores, one file per lifecycle: `temporary.ts`, and `persistent.ts` once the project has durable client state. `server/` holds the one shared `QueryClient`. When the application has a session, `store/end-session.ts` is the single cleanup path for logout and session expiry. These stores are required below, so they need one named home; otherwise every project invents its own.
 - `theme/` holds the visual tokens. Styled components consume those tokens.
 - `hooks/` holds a hook only after more than one feature uses it.
 - `utils/` holds a function only after more than one feature uses it.
